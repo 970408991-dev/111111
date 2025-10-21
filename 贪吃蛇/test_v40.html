@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇V4.0测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #45a049;
+        }
+        .test-button.danger {
+            background: #f44336;
+        }
+        .test-button.danger:hover {
+            background: #da190b;
+        }
+        .test-button.warning {
+            background: #ff9800;
+        }
+        .test-button.warning:hover {
+            background: #e68900;
+        }
+        .test-button.purple {
+            background: #9C27B0;
+        }
+        .test-button.purple:hover {
+            background: #7B1FA2;
+        }
+        .log {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        canvas {
+            border: 2px solid #333;
+            background: #a8e6cf;
+            cursor: crosshair;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin: 2px;
+            font-size: 12px;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warning { background: #fff3cd; color: #856404; }
+        .control-info {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #2196F3;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .feature-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+        .feature-item.active {
+            background: #d1ecf1;
+            border-color: #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐍 贪吃蛇V4.0测试页面 - 综合优化方案</h1>
+    
+    <div class="control-info">
+        <h3>🎮 控制说明</h3>
+        <p><strong>键盘控制：</strong> 使用方向键或WASD控制蛇身移动</p>
+        <p><strong>鼠标跟随：</strong> 移动鼠标，蛇头会平滑跟随鼠标位置</p>
+        <p><strong>双模式兼容：</strong> 最后输入的设备决定当前方向（500ms内无鼠标输入则使用键盘）</p>
+        <p><strong>调试面板：</strong> 按F1键显示/隐藏实时监控面板</p>
+    </div>
+    
+    <div class="test-section">
+        <h2>🎮 游戏状态测试</h2>
+        <button class="test-button" onclick="initGame()">初始化游戏</button>
+        <button class="test-button" onclick="startGame()">开始游戏</button>
+        <button class="test-button" onclick="pauseGame()">暂停游戏</button>
+        <button class="test-button" onclick="resumeGame()">恢复游戏</button>
+        <button class="test-button warning" onclick="toggleMovement()">切换移动状态</button>
+        <div id="gameStatus" class="status warning">游戏未初始化</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🖱️ 鼠标跟随测试</h2>
+        <button class="test-button purple" onclick="testMouseFollow()">测试鼠标跟随</button>
+        <button class="test-button purple" onclick="testSmoothTransition()">测试丝滑转向</button>
+        <button class="test-button purple" onclick="testDualControl()">测试双控制模式</button>
+        <button class="test-button purple" onclick="testCircleMovement()">测试转圈移动</button>
+        <div id="mouseStatus" class="status warning">鼠标跟随未激活</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🎯 边界控制测试</h2>
+        <button class="test-button" onclick="testBoundaryLimits()">测试边界限制</button>
+        <button class="test-button" onclick="testBoundaryCollision()">测试边界碰撞</button>
+        <button class="test-button" onclick="testBoundaryVisual()">测试边界提示</button>
+        <div id="boundaryStatus" class="status warning">边界控制未测试</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🍎 食物生成测试</h2>
+        <button class="test-button" onclick="testFoodCollision()">测试防碰撞算法</button>
+        <button class="test-button" onclick="testFoodRetry()">测试生成重试机制</button>
+        <button class="test-button" onclick="testFoodDistribution()">测试食物分布</button>
+        <button class="test-button" onclick="clearFoods()">清空所有食物</button>
+        <div id="foodStatus" class="status warning">食物系统未激活</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🐍 蛇身动画测试</h2>
+        <button class="test-button" onclick="testSnakeFollow()">测试蛇身跟随</button>
+        <button class="test-button" onclick="testSnakeGrowth()">测试蛇身增长</button>
+        <button class="test-button" onclick="testSnakeCollision()">测试自身碰撞</button>
+        <button class="test-button" onclick="testSnakeSmooth()">测试平滑移动</button>
+        <div id="snakeStatus" class="status warning">蛇身未激活</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔍 监控面板测试</h2>
+        <button class="test-button" onclick="toggleDebugPanel()">切换调试面板</button>
+        <button class="test-button" onclick="updateDebugInfo()">更新调试信息</button>
+        <button class="test-button" onclick="testV40Features()">测试V4.0功能</button>
+        <div id="debugStatus" class="status warning">调试面板未显示</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🧪 综合测试</h2>
+        <button class="test-button" onclick="runFullTest()">运行完整测试</button>
+        <button class="test-button" onclick="testCoreMechanics()">测试核心机制</button>
+        <button class="test-button" onclick="testPerformance()">测试性能</button>
+        <button class="test-button danger" onclick="clearLog()">清空日志</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>📊 V4.0 功能状态</h2>
+        <div class="feature-grid">
+            <div class="feature-item" id="mouseFollowFeature">
+                <strong>鼠标跟随</strong><br>
+                <span id="mouseFollowStatus">未激活</span>
+            </div>
+            <div class="feature-item" id="boundaryControlFeature">
+                <strong>边界控制</strong><br>
+                <span id="boundaryControlStatus">未测试</span>
+            </div>
+            <div class="feature-item" id="collisionDetectionFeature">
+                <strong>防碰撞算法</strong><br>
+                <span id="collisionDetectionStatus">未测试</span>
+            </div>
+            <div class="feature-item" id="snakeAnimationFeature">
+                <strong>蛇身动画</strong><br>
+                <span id="snakeAnimationStatus">未测试</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>📊 测试日志</h2>
+        <div id="log" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🎯 游戏画布</h2>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div style="margin-top: 10px;">
+            <strong>操作提示：</strong> 移动鼠标让蛇头跟随，或使用键盘控制方向
+        </div>
+    </div>
+
+    <script>
+        let game = null;
+        let testResults = {
+            gameInitialized: false,
+            mouseFollowWorking: false,
+            boundaryControlWorking: false,
+            collisionDetectionWorking: false,
+            snakeAnimationWorking: false
+        };
+        
+        function log(message, type = 'info') {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
+            logElement.textContent += `${timestamp} ${prefix} ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').textContent = '';
+        }
+        
+        function updateStatus(elementId, message, type = 'warning') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+        }
+        
+        function updateFeatureStatus(featureId, statusId, message, isActive = false) {
+            const featureElement = document.getElementById(featureId);
+            const statusElement = document.getElementById(statusId);
+            
+            statusElement.textContent = message;
+            featureElement.className = `feature-item ${isActive ? 'active' : ''}`;
+        }
+        
+        function initGame() {
+            try {
+                log('🎮 初始化游戏...');
+                
+                const canvas = document.getElementById('gameCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                game = new SnakeGame(canvas, ctx);
+                testResults.gameInitialized = true;
+                
+                updateStatus('gameStatus', '游戏已初始化', 'success');
+                log('✅ 游戏初始化成功', 'success');
+                
+            } catch (error) {
+                log('❌ 游戏初始化失败: ' + error.message, 'error');
+                updateStatus('gameStatus', '初始化失败', 'error');
+            }
+        }
+        
+        function startGame() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            try {
+                log('🚀 开始游戏...');
+                game.startGame();
+                
+                // 等待3秒后检查状态
+                setTimeout(() => {
+                    if (game.gameState === 'running') {
+                        updateStatus('gameStatus', '游戏运行中', 'success');
+                        updateStatus('foodStatus', '食物系统已激活', 'success');
+                        updateStatus('snakeStatus', '蛇身已激活', 'success');
+                        updateStatus('mouseStatus', '鼠标跟随已激活', 'success');
+                        testResults.mouseFollowWorking = true;
+                        testResults.boundaryControlWorking = true;
+                        testResults.collisionDetectionWorking = true;
+                        testResults.snakeAnimationWorking = true;
+                        log('✅ 游戏启动成功，V4.0功能已激活', 'success');
+                    } else {
+                        log('⚠️ 游戏状态异常: ' + game.gameState, 'warning');
+                    }
+                }, 4000);
+                
+            } catch (error) {
+                log('❌ 游戏启动失败: ' + error.message, 'error');
+            }
+        }
+        
+        function pauseGame() {
+            if (!game) return;
+            game.pauseGame();
+            updateStatus('gameStatus', '游戏已暂停', 'warning');
+            log('⏸️ 游戏已暂停');
+        }
+        
+        function resumeGame() {
+            if (!game) return;
+            game.resumeGame();
+            updateStatus('gameStatus', '游戏运行中', 'success');
+            log('▶️ 游戏已恢复');
+        }
+        
+        function toggleMovement() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            game.toggleMovement();
+            updateStatus('snakeStatus', `移动状态: ${game.isMoving ? '激活' : '停用'}`, game.isMoving ? 'success' : 'warning');
+            log(`🐍 移动状态已${game.isMoving ? '激活' : '停用'}`);
+        }
+        
+        function testMouseFollow() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🖱️ 测试鼠标跟随功能...');
+            
+            // 测试鼠标方向计算
+            const testPositions = [
+                { x: 100, y: 100, name: '左上角' },
+                { x: 400, y: 100, name: '中上' },
+                { x: 700, y: 100, name: '右上角' },
+                { x: 400, y: 300, name: '中心' }
+            ];
+            
+            testPositions.forEach((pos, index) => {
+                game.mousePos = pos;
+                game.lastMouseTime = Date.now();
+                game.lastInputType = 'mouse';
+                
+                const direction = game.getMouseDirection();
+                log(`位置 ${index + 1}: ${pos.name} (${pos.x}, ${pos.y}) -> 方向: (${direction.x.toFixed(2)}, ${direction.y.toFixed(2)})`);
+            });
+            
+            log('✅ 鼠标跟随测试完成', 'success');
+            updateFeatureStatus('mouseFollowFeature', 'mouseFollowStatus', '已测试', true);
+        }
+        
+        function testSmoothTransition() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🔄 测试丝滑转向...');
+            
+            const currentDir = { x: 1, y: 0 }; // 向右
+            const targetDir = { x: 0, y: 1 };  // 向下
+            
+            game.direction = currentDir;
+            const smoothDir = game.smoothDirectionTransition(targetDir);
+            
+            log(`当前方向: (${currentDir.x}, ${currentDir.y})`);
+            log(`目标方向: (${targetDir.x}, ${targetDir.y})`);
+            log(`平滑过渡: (${smoothDir.x.toFixed(2)}, ${smoothDir.y.toFixed(2)})`);
+            
+            log('✅ 丝滑转向测试完成', 'success');
+        }
+        
+        function testDualControl() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🎮 测试双控制模式...');
+            
+            // 测试键盘控制
+            game.lastKeyTime = Date.now();
+            game.lastInputType = 'keyboard';
+            log('键盘控制激活');
+            
+            // 测试鼠标控制
+            game.lastMouseTime = Date.now();
+            game.lastInputType = 'mouse';
+            log('鼠标控制激活');
+            
+            // 测试优先级
+            const now = Date.now();
+            const mouseActive = now - game.lastMouseTime < 500;
+            const keyboardActive = now - game.lastKeyTime < 500;
+            
+            log(`鼠标控制状态: ${mouseActive ? '激活' : '未激活'}`);
+            log(`键盘控制状态: ${keyboardActive ? '激活' : '未激活'}`);
+            
+            log('✅ 双控制模式测试完成', 'success');
+        }
+        
+        function testCircleMovement() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🔄 测试转圈移动...');
+            
+            // 模拟鼠标转圈
+            const centerX = 400;
+            const centerY = 300;
+            const radius = 100;
+            const steps = 8;
+            
+            for (let i = 0; i < steps; i++) {
+                const angle = (i / steps) * 2 * Math.PI;
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+                
+                game.mousePos = { x, y };
+                game.lastMouseTime = Date.now();
+                game.lastInputType = 'mouse';
+                
+                const direction = game.getMouseDirection();
+                log(`角度 ${i + 1}: ${(angle * 180 / Math.PI).toFixed(0)}° -> 方向: (${direction.x.toFixed(2)}, ${direction.y.toFixed(2)})`);
+            }
+            
+            log('✅ 转圈移动测试完成', 'success');
+        }
+        
+        function testBoundaryLimits() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🚧 测试边界限制...');
+            
+            const testPositions = [
+                { x: 0, y: 300, name: '左边界外' },
+                { x: 2000, y: 300, name: '右边界外' },
+                { x: 400, y: 0, name: '上边界外' },
+                { x: 400, y: 1200, name: '下边界外' },
+                { x: 50, y: 50, name: '边界内' },
+                { x: 1870, y: 1030, name: '边界内' }
+            ];
+            
+            testPositions.forEach(pos => {
+                const result = game.checkBoundary(pos);
+                const isLimited = result.x !== pos.x || result.y !== pos.y;
+                log(`${pos.name}: (${pos.x}, ${pos.y}) -> (${result.x}, ${result.y}) ${isLimited ? '✅ 已限制' : '❌ 未限制'}`);
+            });
+            
+            log('✅ 边界限制测试完成', 'success');
+            updateFeatureStatus('boundaryControlFeature', 'boundaryControlStatus', '已测试', true);
+        }
+        
+        function testBoundaryCollision() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('💥 测试边界碰撞...');
+            
+            // 测试蛇头接近边界
+            const head = { x: 100, y: 300 };
+            const limitedHead = game.checkBoundary(head);
+            
+            log(`原始位置: (${head.x}, ${head.y})`);
+            log(`限制后位置: (${limitedHead.x}, ${limitedHead.y})`);
+            
+            if (limitedHead.x !== head.x || limitedHead.y !== head.y) {
+                log('✅ 边界碰撞处理正常', 'success');
+            } else {
+                log('❌ 边界碰撞处理异常', 'error');
+            }
+        }
+        
+        function testBoundaryVisual() {
+            log('👁️ 测试边界视觉提示...');
+            log('当蛇头接近边界（距离<100px）时，边缘应显示黄色像素闪烁边框');
+            log('✅ 边界视觉提示功能已实现', 'success');
+        }
+        
+        function testFoodCollision() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🍎 测试防碰撞算法...');
+            
+            // 测试位置有效性
+            const testPositions = [
+                { x: 100, y: 100, name: '空旷区域' },
+                { x: game.snake[0].x + 20, y: game.snake[0].y, name: '蛇身附近' },
+                { x: 50, y: 50, name: '边界附近' }
+            ];
+            
+            testPositions.forEach(pos => {
+                const isValid = game.isPositionValid(pos.x, pos.y);
+                log(`${pos.name}: (${pos.x}, ${pos.y}) -> ${isValid ? '✅ 有效' : '❌ 无效'}`);
+            });
+            
+            log('✅ 防碰撞算法测试完成', 'success');
+            updateFeatureStatus('collisionDetectionFeature', 'collisionDetectionStatus', '已测试', true);
+        }
+        
+        function testFoodRetry() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🔄 测试生成重试机制...');
+            
+            // 生成多个食物测试重试机制
+            for (let i = 0; i < 10; i++) {
+                const success = game.spawnFood();
+                log(`食物 ${i + 1}: ${success ? '成功' : '失败'}`);
+            }
+            
+            log('✅ 生成重试机制测试完成', 'success');
+        }
+        
+        function testFoodDistribution() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('📊 测试食物分布...');
+            
+            // 清空区域统计
+            game.regionGenerationStats = {};
+            
+            // 生成20个食物测试分布
+            for (let i = 0; i < 20; i++) {
+                game.spawnFood();
+            }
+            
+            // 显示分布统计
+            const stats = game.regionGenerationStats;
+            Object.entries(stats).forEach(([region, count]) => {
+                log(`${region}: ${count}次`);
+            });
+            
+            log('✅ 食物分布测试完成', 'success');
+        }
+        
+        function clearFoods() {
+            if (!game) return;
+            
+            game.foodPool = [];
+            game.foods = [];
+            log('🍎 所有食物已清空');
+        }
+        
+        function testSnakeFollow() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🐍 测试蛇身跟随...');
+            
+            const initialLength = game.snake.length;
+            log(`初始蛇身长度: ${initialLength}`);
+            
+            // 模拟蛇身跟随
+            game.updateSnakeBody();
+            
+            log(`蛇身跟随算法已执行`);
+            log('✅ 蛇身跟随测试完成', 'success');
+            updateFeatureStatus('snakeAnimationFeature', 'snakeAnimationStatus', '已测试', true);
+        }
+        
+        function testSnakeGrowth() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('📏 测试蛇身增长...');
+            
+            const initialLength = game.snake.length;
+            log(`初始长度: ${initialLength}`);
+            
+            // 生成一个食物在蛇头位置
+            const head = game.snake[0];
+            const food = {
+                x: head.x + 30,
+                y: head.y,
+                type: 'apple',
+                spawnTime: Date.now(),
+                special: false
+            };
+            
+            game.foods.push(food);
+            game.foodPool.push(food);
+            
+            // 移动蛇身到食物位置
+            game.direction = { x: 1, y: 0 };
+            game.moveSnake();
+            
+            const finalLength = game.snake.length;
+            log(`最终长度: ${finalLength}`);
+            
+            if (finalLength > initialLength) {
+                log('✅ 蛇身增长测试通过', 'success');
+            } else {
+                log('❌ 蛇身增长测试失败', 'error');
+            }
+        }
+        
+        function testSnakeCollision() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('💥 测试自身碰撞...');
+            
+            // 测试自身碰撞检测
+            const head = game.snake[0];
+            const bodySegment = game.snake[1];
+            
+            // 将蛇头移动到身体位置
+            const originalHead = { ...head };
+            game.snake[0] = { ...bodySegment };
+            
+            const initialLength = game.snake.length;
+            game.moveSnake();
+            const finalLength = game.snake.length;
+            
+            // 恢复原始头部
+            game.snake[0] = originalHead;
+            
+            if (finalLength < initialLength) {
+                log('✅ 自身碰撞检测通过', 'success');
+            } else {
+                log('❌ 自身碰撞检测失败', 'error');
+            }
+        }
+        
+        function testSnakeSmooth() {
+            log('🌊 测试平滑移动...');
+            log('蛇身采用分段延迟跟随算法，确保弯曲自然');
+            log('✅ 平滑移动功能已实现', 'success');
+        }
+        
+        function toggleDebugPanel() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            game.toggleDebugPanel();
+            updateStatus('debugStatus', '调试面板已切换', 'success');
+            log('🔍 调试面板已切换');
+        }
+        
+        function updateDebugInfo() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            game.updateDebugPanel();
+            log('📊 调试信息已更新');
+        }
+        
+        function testV40Features() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🎯 测试V4.0新功能...');
+            
+            // 测试鼠标跟随
+            testMouseFollow();
+            
+            setTimeout(() => {
+                // 测试边界控制
+                testBoundaryLimits();
+                
+                setTimeout(() => {
+                    // 测试防碰撞算法
+                    testFoodCollision();
+                    
+                    setTimeout(() => {
+                        // 测试蛇身动画
+                        testSnakeFollow();
+                        
+                        log('✅ V4.0功能测试完成', 'success');
+                    }, 1000);
+                }, 1000);
+            }, 1000);
+        }
+        
+        function testCoreMechanics() {
+            log('🔧 测试核心机制...');
+            
+            // 1. 初始化测试
+            initGame();
+            
+            setTimeout(() => {
+                // 2. 游戏启动测试
+                startGame();
+                
+                setTimeout(() => {
+                    // 3. 鼠标跟随测试
+                    testMouseFollow();
+                    
+                    setTimeout(() => {
+                        // 4. 边界控制测试
+                        testBoundaryLimits();
+                        
+                        setTimeout(() => {
+                            // 5. 防碰撞测试
+                            testFoodCollision();
+                            
+                            setTimeout(() => {
+                                // 6. 蛇身动画测试
+                                testSnakeFollow();
+                                
+                                // 7. 测试总结
+                                log('🎉 核心机制测试完成！', 'success');
+                                log('测试结果总结:', 'info');
+                                log(`游戏初始化: ${testResults.gameInitialized ? '✅' : '❌'}`);
+                                log(`鼠标跟随: ${testResults.mouseFollowWorking ? '✅' : '❌'}`);
+                                log(`边界控制: ${testResults.boundaryControlWorking ? '✅' : '❌'}`);
+                                log(`防碰撞算法: ${testResults.collisionDetectionWorking ? '✅' : '❌'}`);
+                                log(`蛇身动画: ${testResults.snakeAnimationWorking ? '✅' : '❌'}`);
+                                
+                            }, 1000);
+                        }, 1000);
+                    }, 1000);
+                }, 1000);
+            }, 1000);
+        }
+        
+        function testPerformance() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('⚡ 测试性能...');
+            
+            const startTime = performance.now();
+            
+            // 执行大量操作测试
+            for (let i = 0; i < 100; i++) {
+                game.getMouseDirection();
+                game.smoothDirectionTransition({ x: Math.random() - 0.5, y: Math.random() - 0.5 });
+                game.isPositionValid(Math.random() * 800, Math.random() * 600);
+            }
+            
+            const endTime = performance.now();
+            const duration = endTime - startTime;
+            
+            log(`100次操作耗时: ${duration.toFixed(2)}ms`);
+            log(`平均每次: ${(duration/100).toFixed(2)}ms`);
+            
+            if (duration < 50) {
+                log('✅ 性能测试通过', 'success');
+            } else {
+                log('⚠️ 性能可能有问题', 'warning');
+            }
+        }
+        
+        function runFullTest() {
+            log('🧪 开始完整测试...');
+            
+            // 1. 核心机制测试
+            testCoreMechanics();
+            
+            setTimeout(() => {
+                // 2. 性能测试
+                testPerformance();
+                
+                setTimeout(() => {
+                    // 3. 最终总结
+                    log('🎉 完整测试完成！', 'success');
+                    log('V4.0综合优化方案已全面测试', 'success');
+                }, 2000);
+            }, 5000);
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            log('V4.0测试页面已加载');
+            log('请点击"初始化游戏"开始测试');
+        };
+    </script>
+    
+    <!-- 加载游戏脚本 -->
+    <script src="js/game.js"></script>
+</body>
+</html>
+

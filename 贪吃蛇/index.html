@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇大冒险 - 1分30秒，吃遍全地图！</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 游戏主容器 -->
+    <div id="gameContainer">
+                <!-- 开始界面 -->
+                <div id="startScreen" class="screen active">
+                    <!-- 个人中心入口 -->
+                    <div class="personal-center-btn" id="personalCenterBtn">
+                        <div class="user-avatar" id="userAvatar">👤</div>
+                    </div>
+                    
+                    <!-- 每日任务入口 -->
+                    <div class="daily-task-btn" id="dailyTaskBtn">
+                        <div class="task-icon">📅</div>
+                        <div class="task-badge" id="taskBadge">3</div>
+                    </div>
+                    
+                    <!-- 动态背景元素 -->
+                    <div class="pixel-food-element">🍓</div>
+                    <div class="pixel-food-element">🍔</div>
+                    <div class="pixel-food-element">🧁</div>
+                    <div class="pixel-food-element">🍜</div>
+                    
+                    <!-- 动态气泡 -->
+                    <div class="floating-bubble"></div>
+                    <div class="floating-bubble"></div>
+                    <div class="floating-bubble"></div>
+                    <div class="floating-bubble"></div>
+                    <div class="floating-bubble"></div>
+                    
+                    <!-- 像素化小蛇剪影 -->
+                    <div class="pixel-snake-silhouette"></div>
+                    <div class="pixel-snake-silhouette"></div>
+                    
+                    <div class="title-container">
+                        <h1 class="game-title">🐍 贪吃蛇大冒险</h1>
+                        <p class="game-subtitle main">「1分30秒，吃遍全地图！」</p>
+                        <div class="game-subtitle sub">
+                            <div>水果/主食/美食地图全开</div>
+                            <div>解锁蛇蛇新皮肤！</div>
+                        </div>
+                    </div>
+                    
+                    <div class="menu-buttons">
+                        <button id="startGameBtn" class="menu-btn primary food-btn food-burger" data-action="start">开始</button>
+                        <button id="practiceModeBtn" class="menu-btn food-btn food-strawberry" data-action="practice">练习模式</button>
+                        <button id="mapSelectBtn" class="menu-btn food-btn food-noodle" data-action="map">选择地图</button>
+                        <button id="skinSelectBtn" class="menu-btn" data-action="skin">皮肤商店</button>
+                        <button id="leaderboardBtn" class="menu-btn" data-action="leaderboard">排行榜</button>
+                        <button id="settingsBtn" class="menu-btn" data-action="settings">设置</button>
+                    </div>
+                    
+                    <!-- 左上角像素蛇头装饰 -->
+                    <div class="corner-snake" aria-hidden="true">🐍</div>
+                    
+                    <!-- 底部版本与ESC提示 -->
+                    <div class="bottom-info" aria-hidden="true">版本 V4.7 | 按ESC返回此处</div>
+                    
+                    <!-- 信息提示面板 -->
+                    <div class="info-panel">
+                        <h4>游戏进度</h4>
+                        <div class="info-item">
+                            <span class="info-label">解锁皮肤</span>
+                            <span class="info-value" id="unlockedSkinsCount">1/15</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">总得分</span>
+                            <span class="info-value" id="totalScoreDisplay">0</span>
+                        </div>
+                        <div class="pixel-progress-bar">
+                            <div class="pixel-progress-fill" id="progressFillSmall"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 每日统计 -->
+                    <div class="daily-stats">
+                        <h4>今日统计</h4>
+                        <div class="stat-number" id="dailyGames">0</div>
+                        <div class="stat-label-small">游戏次数</div>
+                        <div class="stat-number" id="dailyScore">0</div>
+                        <div class="stat-label-small">获得分数</div>
+                    </div>
+                </div>
+
+        <!-- 个人中心界面 -->
+        <div id="personalCenterScreen" class="screen">
+            <div class="screen-header">
+                <h2>我的</h2>
+                <button id="backToMenuBtn6" class="back-btn">← 返回</button>
+            </div>
+            
+            <div class="personal-center-content">
+                <!-- 用户信息区域 -->
+                <div class="user-info-section">
+                    <div class="user-avatar-large" id="userAvatarLarge">👤</div>
+                    <div class="user-stats">
+                        <h3>玩家数据</h3>
+                        <div class="stat-item">
+                            <span class="stat-label">总游戏次数</span>
+                            <span class="stat-value" id="totalGames">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">总游戏时长</span>
+                            <span class="stat-value" id="totalPlayTime">0分钟</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 分数体系 -->
+                <div class="score-section">
+                    <h3>分数体系</h3>
+                    <div class="score-stats">
+                        <div class="score-item">
+                            <span class="score-label">总累计得分</span>
+                            <span class="score-value" id="totalScore">0</span>
+                        </div>
+                        <div class="score-item">
+                            <span class="score-label">单局最高得分</span>
+                            <span class="score-value" id="highestScore">0</span>
+                            <span class="score-detail" id="highestScoreDetail"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- 总分里程碑进度条 -->
+                    <div class="milestone-progress">
+                        <h4>总分里程碑</h4>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="milestoneProgress">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <div class="milestone-labels">
+                                <span class="milestone-label" data-score="200">200</span>
+                                <span class="milestone-label" data-score="400">400</span>
+                                <span class="milestone-label" data-score="600">600</span>
+                                <span class="milestone-label" data-score="800">800</span>
+                                <span class="milestone-label" data-score="1000">1000</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 各地图历史最高分 -->
+                    <div class="map-scores">
+                        <h4>各地图历史最高分</h4>
+                        <div class="map-score-grid">
+                            <div class="map-score-item">
+                                <span class="map-name">水果地图</span>
+                                <span class="map-score" id="fruitHighScore">0</span>
+                            </div>
+                            <div class="map-score-item">
+                                <span class="map-name">主食地图</span>
+                                <span class="map-score" id="mainHighScore">0</span>
+                            </div>
+                            <div class="map-score-item">
+                                <span class="map-name">美食地图</span>
+                                <span class="map-score" id="gourmetHighScore">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                        <!-- 皮肤资产 -->
+                        <div class="skin-assets-section">
+                            <h3>皮肤资产</h3>
+                            <div class="skin-categories-tabs">
+                                <button class="skin-category-btn active" data-category="basic">基础皮肤</button>
+                                <button class="skin-category-btn" data-category="advanced">进阶皮肤</button>
+                                <button class="skin-category-btn" data-category="limited">终极限定</button>
+                                <button class="skin-category-btn" id="unlockCheckBtn" style="background: #4CAF50; color: white;">检查解锁</button>
+                                <button class="skin-category-btn" id="unlockFixBtn" style="background: #FF6B6B; color: white;">解锁修复</button>
+                                <button class="skin-category-btn" id="syncStatusBtn" style="background: #2196F3; color: white;">状态同步</button>
+                            </div>
+                            <div class="skin-assets-grid" id="skinAssetsGrid">
+                                <!-- 皮肤资产将通过JavaScript动态生成 -->
+                            </div>
+                        </div>
+            </div>
+        </div>
+        
+        <!-- 地图选择界面 -->
+        <div id="mapSelectScreen" class="screen">
+            <div class="screen-header">
+                <h2>选择地图</h2>
+                <button id="backToMenuBtn" class="back-btn">← 返回</button>
+            </div>
+            
+            <div class="map-cards-container">
+                <div class="map-card active" data-map="fruit">
+                    <div class="map-preview fruit-map">
+                        <div class="map-bg"></div>
+                        <div class="map-elements">
+                            <div class="tree"></div>
+                            <div class="leaves"></div>
+                            <div class="cherry"></div>
+                        </div>
+                    </div>
+                    <h3>水果地图</h3>
+                    <p>明亮果园风，轻快木琴旋律</p>
+                    <div class="map-status unlocked">已解锁</div>
+                </div>
+                
+                <div class="map-card locked" data-map="main">
+                    <div class="map-preview main-map">
+                        <div class="map-bg"></div>
+                        <div class="map-elements">
+                            <div class="stove"></div>
+                            <div class="noodles"></div>
+                            <div class="bread-maker"></div>
+                        </div>
+                    </div>
+                    <h3>主食地图</h3>
+                    <p>温馨厨房风，节奏钢琴乐</p>
+                    <div class="map-status locked">需要500分解锁</div>
+                </div>
+                
+                <div class="map-card locked" data-map="gourmet">
+                    <div class="map-preview gourmet-map">
+                        <div class="map-bg"></div>
+                        <div class="map-elements">
+                            <div class="table"></div>
+                            <div class="plate"></div>
+                            <div class="wine-glass"></div>
+                        </div>
+                    </div>
+                    <h3>美食地图</h3>
+                    <p>华丽餐厅风，优雅小提琴曲</p>
+                    <div class="map-status locked">需要3款皮肤解锁</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 皮肤选择界面 -->
+        <div id="skinSelectScreen" class="screen">
+            <div class="screen-header">
+                <h2>皮肤商店</h2>
+                <button id="backToMenuBtn2" class="back-btn">← 返回</button>
+            </div>
+            
+            <div class="skin-categories">
+                <button class="category-btn active" data-category="basic">基础皮肤</button>
+                <button class="category-btn" data-category="advanced">进阶皮肤</button>
+                <button class="category-btn" data-category="limited">限定皮肤</button>
+            </div>
+            
+            <div class="skin-grid" id="skinGrid">
+                <!-- 皮肤将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <!-- 排行榜界面 -->
+        <div id="leaderboardScreen" class="screen">
+            <div class="screen-header">
+                <h2>排行榜</h2>
+                <button id="backToMenuBtn3" class="back-btn">← 返回</button>
+            </div>
+            
+            <div class="leaderboard-tabs">
+                <button class="tab-btn active" data-map="fruit">水果地图</button>
+                <button class="tab-btn" data-map="main">主食地图</button>
+                <button class="tab-btn" data-map="gourmet">美食地图</button>
+            </div>
+            
+            <div class="leaderboard-content" id="leaderboardContent">
+                <!-- 排行榜内容将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <!-- 设置界面 -->
+        <div id="settingsScreen" class="screen">
+            <div class="screen-header">
+                <h2>设置</h2>
+                <button id="backToMenuBtn4" class="back-btn">← 返回</button>
+            </div>
+            
+            <div class="settings-content">
+                <div class="setting-group">
+                    <label>难度等级</label>
+                    <select id="difficultySelect">
+                        <option value="easy">简单</option>
+                        <option value="normal" selected>普通</option>
+                        <option value="hard">困难</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label>背景音乐</label>
+                    <input type="range" id="bgmVolume" min="0" max="100" value="70">
+                    <span id="bgmVolumeValue">70%</span>
+                </div>
+                
+                <div class="setting-group">
+                    <label>音效</label>
+                    <input type="range" id="sfxVolume" min="0" max="100" value="80">
+                    <span id="sfxVolumeValue">80%</span>
+                </div>
+                
+                <div class="setting-group">
+                    <label>震动反馈</label>
+                    <input type="checkbox" id="vibrationToggle" checked>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 游戏界面 -->
+        <div id="gameScreen" class="screen">
+            <!-- 游戏状态栏 -->
+            <div class="game-hud">
+                <div class="hud-left">
+                    <div class="score-display">
+                        <span class="score-label">分数</span>
+                        <span id="currentScore" class="score-value">0</span>
+                    </div>
+                </div>
+                
+                <div class="hud-center">
+                    <div class="timer-container">
+                        <div class="timer-circle">
+                            <div id="timerProgress" class="timer-progress"></div>
+                            <span id="timeLeft" class="time-text">3:00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hud-right">
+                    <div class="length-display">
+                        <span class="length-label">长度</span>
+                        <span id="snakeLength" class="length-value">5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 游戏画布 -->
+            <canvas id="gameCanvas" width="1920" height="1080"></canvas>
+            
+            <!-- 暂停面板 -->
+            <div id="pausePanel" class="pause-panel">
+                <h3>游戏暂停</h3>
+                <div class="pause-buttons">
+                    <button id="resumeBtn" class="pause-btn primary">继续游戏</button>
+                    <button id="restartBtn" class="pause-btn">重新开始</button>
+                    <button id="quitBtn" class="pause-btn">返回主页</button>
+                </div>
+            </div>
+
+            <!-- 倒计时 -->
+            <div id="countdown" class="countdown">
+                <span id="countdownNumber">3</span>
+            </div>
+
+            <!-- 状态提示 -->
+            <div id="statusMessage" class="status-message"></div>
+        </div>
+        
+        <!-- 游戏结束界面 -->
+        <div id="gameOverScreen" class="screen">
+            <div class="game-over-content">
+                <h2 id="gameOverTitle">时间到！</h2>
+                <div class="final-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">最终分数</span>
+                        <span id="finalScore" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">蛇身长度</span>
+                        <span id="finalLength" class="stat-value">5</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">特殊食物</span>
+                        <span id="specialFoodCount" class="stat-value">0</span>
+                    </div>
+                </div>
+
+                    <div class="novice-summary" id="noviceSummary">
+                        <h3>新手总结</h3>
+                        <div class="summary-grid">
+                            <div class="summary-item"><span>吃到食物数量</span><strong id="summaryFoodCount">0</strong></div>
+                            <div class="summary-item"><span>转向次数</span><strong id="summaryTurnCount">0</strong></div>
+                            <div class="summary-item"><span>规避负面物品数量</span><strong id="summaryAvoidCount">0</strong></div>
+                        </div>
+                        <div class="summary-advice" id="summaryAdvice">—— 个性化建议将在这里显示 ——</div>
+                        <div class="summary-reward" id="summaryReward">解锁新手成就：+10 金币</div>
+                    </div>
+                
+                <div class="leaderboard-preview" id="leaderboardPreview">
+                    <!-- 排行榜预览 -->
+                </div>
+                
+                <div class="game-over-buttons">
+                    <button id="playAgainBtn" class="game-btn primary">再玩一次</button>
+                    <button id="changeMapBtn" class="game-btn">换地图</button>
+                    <button id="backToMenuBtn5" class="game-btn">返回主页</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 每日任务面板 -->
+        <div id="dailyTaskPanel" class="daily-task-panel">
+            <div class="task-panel-header">
+                <h3>每日任务</h3>
+                <button class="close-task-btn" id="closeTaskBtn">×</button>
+            </div>
+            <div class="task-panel-content">
+                <div class="task-stats">
+                    <span class="task-count">今日任务 <span id="taskProgress">0/3</span></span>
+                    <span class="streak-count">连续 <span id="streakDays">0</span> 天 🔥</span>
+                </div>
+                <div class="task-list" id="taskList">
+                    <!-- 任务将通过JavaScript动态生成 -->
+                </div>
+                <div class="daily-treasure">
+                    <div class="treasure-box" id="treasureBox">
+                        <div class="treasure-icon">🎁</div>
+                        <div class="treasure-text">每日宝箱</div>
+                        <div class="treasure-status" id="treasureStatus">未解锁</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ESC键暂停菜单 -->
+        <div id="pauseMenu" class="pause-menu">
+            <div class="pause-menu-content">
+                <h3>游戏暂停</h3>
+                <div class="pause-options">
+                    <button class="pause-option" id="resumeGameBtn">
+                        <span>继续游戏</span>
+                        <span class="arrow">→</span>
+                    </button>
+                    <button class="pause-option" id="restartGameBtn">重新开始</button>
+                    <button class="pause-option" id="returnToMenuBtn">返回主页</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 新手引导 -->
+        <div id="tutorialOverlay" class="tutorial-overlay">
+            <div class="tutorial-content">
+                <div class="tutorial-step active" data-step="1">
+                    <h3>欢迎来到贪吃蛇大冒险！</h3>
+                    <p>使用方向键或WASD控制蛇的移动</p>
+                    <div class="tutorial-demo">
+                        <div class="key-demo">↑ ↓ ← →</div>
+                    </div>
+                    <button class="tutorial-next">下一步</button>
+                </div>
+                
+                <div class="tutorial-step" data-step="2">
+                    <h3>收集食物获得分数</h3>
+                    <p>不同食物有不同的分数和效果</p>
+                    <div class="tutorial-demo">
+                        <div class="food-demo">
+                            <div class="food-item small">🍓 +5分</div>
+                            <div class="food-item medium">🍊 +15分</div>
+                            <div class="food-item large">🍉 +30分</div>
+                        </div>
+                    </div>
+                    <button class="tutorial-next">下一步</button>
+                </div>
+                
+                <div class="tutorial-step" data-step="3">
+                    <h3>避开负面物品</h3>
+                    <p>小心不要吃到粑粑和炸弹！</p>
+                    <div class="tutorial-demo">
+                        <div class="negative-demo">
+                            <div class="negative-item">💩 扣分减速</div>
+                            <div class="negative-item">💣 扣分眩晕</div>
+                        </div>
+                    </div>
+                    <button class="tutorial-next">开始游戏</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 音效元素 -->
+    <audio id="bgmAudio" loop>
+        <source src="audio/bgm-fruit.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="sfxMove" preload="auto">
+        <source src="audio/sfx-move.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="sfxEat" preload="auto">
+        <source src="audio/sfx-eat.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="sfxSpecial" preload="auto">
+        <source src="audio/sfx-special.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="sfxNegative" preload="auto">
+        <source src="audio/sfx-negative.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="sfxCountdown" preload="auto">
+        <source src="audio/sfx-countdown.mp3" type="audio/mpeg">
+    </audio>
+    
+    <script src="js/game.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/skin.js"></script>
+    <script src="js/leaderboard.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/personalCenter.js"></script>
+    <script src="js/dailyTasks.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

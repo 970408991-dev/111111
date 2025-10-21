@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>传送门功能测试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+        }
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .test-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+        .log-container {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        .log-info { color: #2196f3; }
+        .log-success { color: #4caf50; }
+        .log-warning { color: #ff9800; }
+        .log-error { color: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>传送门功能测试</h1>
+        
+        <div class="test-info">
+            <h3>测试说明</h3>
+            <p>1. 点击"开始测试"启动传送门测试</p>
+            <p>2. 使用WASD或方向键控制蛇移动</p>
+            <p>3. 移动到传送门附近测试传送功能</p>
+            <p>4. 观察控制台日志和传送效果</p>
+        </div>
+        
+        <div class="test-controls">
+            <button onclick="startTest()">开始测试</button>
+            <button onclick="checkTeleportStatus()">检查传送门状态</button>
+            <button onclick="moveToTeleport()">移动到传送门</button>
+            <button onclick="clearLog()">清空日志</button>
+        </div>
+        
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-info">等待测试开始...</div>
+        </div>
+    </div>
+
+    <script>
+        let game = null;
+        let testRunning = false;
+        
+        function log(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '<div class="log-entry log-info">日志已清空</div>';
+        }
+        
+        function startTest() {
+            log('开始传送门功能测试...', 'info');
+            
+            // 创建游戏实例
+            if (typeof SnakeGame !== 'undefined') {
+                game = new SnakeGame();
+                game.currentMap = 'fruit';
+                log('游戏实例创建成功，设置为水果地图', 'success');
+                
+                // 初始化游戏
+                game.init();
+                log('游戏初始化完成', 'success');
+                
+                // 启动游戏
+                game.startGame();
+                log('游戏启动成功', 'success');
+                
+                // 等待游戏激活
+                setTimeout(() => {
+                    checkTeleportStatus();
+                    testRunning = true;
+                    log('测试环境准备完成，可以开始测试传送门', 'success');
+                }, 2000);
+                
+            } else {
+                log('SnakeGame类未找到，请确保游戏脚本已加载', 'error');
+            }
+        }
+        
+        function checkTeleportStatus() {
+            if (!game) {
+                log('游戏实例不存在', 'error');
+                return;
+            }
+            
+            const teleportGates = game.teleportGates;
+            const snakeHead = game.snake[0];
+            
+            log(`传送门数量: ${teleportGates.length}`, 'info');
+            log(`蛇头位置: (${snakeHead.x}, ${snakeHead.y})`, 'info');
+            
+            if (teleportGates.length > 0) {
+                const gateA = teleportGates[0].gate1;
+                const gateB = teleportGates[0].gate2;
+                const distance = Math.sqrt((snakeHead.x - gateA.x) ** 2 + (snakeHead.y - gateA.y) ** 2);
+                
+                log(`A门位置: (${gateA.x}, ${gateA.y})`, 'info');
+                log(`B门位置: (${gateB.x}, ${gateB.y})`, 'info');
+                log(`到A门距离: ${Math.floor(distance)}px`, 'info');
+                log(`传送门状态: ${gateA.active ? '激活' : '未激活'}`, gateA.active ? 'success' : 'warning');
+            } else {
+                log('未找到传送门，尝试生成...', 'warning');
+                game.spawnTeleportGates();
+            }
+        }
+        
+        function moveToTeleport() {
+            if (!game || !testRunning) {
+                log('游戏未运行或测试未开始', 'error');
+                return;
+            }
+            
+            const teleportGates = game.teleportGates;
+            if (teleportGates.length === 0) {
+                log('没有传送门，无法移动', 'error');
+                return;
+            }
+            
+            const gateA = teleportGates[0].gate1;
+            const snakeHead = game.snake[0];
+            
+            // 计算移动方向
+            const dx = gateA.x - snakeHead.x;
+            const dy = gateA.y - snakeHead.y;
+            
+            log(`移动到传送门A: 目标(${gateA.x}, ${gateA.y})`, 'info');
+            log(`需要移动: dx=${dx}, dy=${dy}`, 'info');
+            
+            // 设置蛇头位置到传送门附近
+            game.snake[0].x = gateA.x - 50;
+            game.snake[0].y = gateA.y;
+            
+            log(`蛇头已移动到传送门附近: (${game.snake[0].x}, ${game.snake[0].y})`, 'success');
+        }
+        
+        // 监听键盘事件
+        document.addEventListener('keydown', (e) => {
+            if (!game || !testRunning) return;
+            
+            const key = e.key.toLowerCase();
+            let direction = null;
+            
+            switch(key) {
+                case 'w':
+                case 'arrowup':
+                    direction = { x: 0, y: -1 };
+                    break;
+                case 's':
+                case 'arrowdown':
+                    direction = { x: 0, y: 1 };
+                    break;
+                case 'a':
+                case 'arrowleft':
+                    direction = { x: -1, y: 0 };
+                    break;
+                case 'd':
+                case 'arrowright':
+                    direction = { x: 1, y: 0 };
+                    break;
+            }
+            
+            if (direction) {
+                game.direction = direction;
+                log(`方向改变: (${direction.x}, ${direction.y})`, 'info');
+                
+                // 检查是否触发传送
+                setTimeout(() => {
+                    const newHead = game.snake[0];
+                    log(`移动后蛇头位置: (${newHead.x}, ${newHead.y})`, 'info');
+                }, 100);
+            }
+        });
+        
+        // 重写console.log来捕获游戏日志
+        const originalLog = console.log;
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            if (args[0] && typeof args[0] === 'string') {
+                if (args[0].includes('传送门') || args[0].includes('teleport') || args[0].includes('传送')) {
+                    log(args.join(' '), 'info');
+                }
+            }
+        };
+        
+        log('传送门测试页面已加载', 'success');
+    </script>
+    
+    <!-- 添加必要的HTML结构 -->
+    <canvas id="gameCanvas" width="1920" height="1080" style="display: none;"></canvas>
+    <div id="gameContainer" style="display: none;"></div>
+    
+    <!-- 加载游戏脚本 -->
+    <script src="js/map.js"></script>
+    <script src="js/skin.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/dailyTasks.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>

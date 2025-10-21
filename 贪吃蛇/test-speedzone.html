@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>减速带功能测试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+        }
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .test-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 10px 20px;
+            background: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+        .log-container {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        .log-info { color: #2196f3; }
+        .log-success { color: #4caf50; }
+        .log-warning { color: #ff9800; }
+        .log-error { color: #f44336; }
+        .speed-indicator {
+            background: #ffeb3b;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>减速带功能测试</h1>
+        
+        <div class="test-info">
+            <h3>测试说明</h3>
+            <p>1. 点击"开始测试"启动减速带测试（美食地图）</p>
+            <p>2. 使用WASD或方向键控制蛇移动</p>
+            <p>3. 移动到减速带区域测试减速效果</p>
+            <p>4. 观察移动速度变化和视觉反馈</p>
+        </div>
+        
+        <div class="test-controls">
+            <button onclick="startTest()">开始测试</button>
+            <button onclick="checkSpeedZones()">检查减速带状态</button>
+            <button onclick="createSpeedZone()">手动生成减速带</button>
+            <button onclick="clearLog()">清空日志</button>
+        </div>
+        
+        <div class="speed-indicator" id="speedIndicator">
+            当前速度: 正常
+        </div>
+        
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-info">等待测试开始...</div>
+        </div>
+    </div>
+
+    <script>
+        let game = null;
+        let testRunning = false;
+        let speedCheckInterval = null;
+        
+        function log(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '<div class="log-entry log-info">日志已清空</div>';
+        }
+        
+        function updateSpeedIndicator() {
+            if (!game) return;
+            
+            const indicator = document.getElementById('speedIndicator');
+            const slowEffect = game.statusEffects.slow;
+            const speedBoost = game.statusEffects.speedBoost;
+            
+            if (slowEffect > 0) {
+                indicator.textContent = `当前速度: 减速中 (${Math.floor(slowEffect/1000)}秒)`;
+                indicator.style.background = '#ffcdd2';
+            } else if (speedBoost > 0) {
+                indicator.textContent = `当前速度: 加速中 (${Math.floor(speedBoost/1000)}秒)`;
+                indicator.style.background = '#c8e6c9';
+            } else {
+                indicator.textContent = '当前速度: 正常';
+                indicator.style.background = '#ffeb3b';
+            }
+        }
+        
+        function startTest() {
+            log('开始减速带功能测试...', 'info');
+            
+            // 创建游戏实例
+            if (typeof SnakeGame !== 'undefined') {
+                game = new SnakeGame();
+                game.currentMap = 'gourmet'; // 美食地图
+                log('游戏实例创建成功，设置为美食地图', 'success');
+                
+                // 初始化游戏
+                game.init();
+                log('游戏初始化完成', 'success');
+                
+                // 启动游戏
+                game.startGame();
+                log('游戏启动成功', 'success');
+                
+                // 启动速度监控
+                speedCheckInterval = setInterval(updateSpeedIndicator, 100);
+                
+                // 等待游戏激活
+                setTimeout(() => {
+                    checkSpeedZones();
+                    testRunning = true;
+                    log('测试环境准备完成，可以开始测试减速带', 'success');
+                }, 2000);
+                
+            } else {
+                log('SnakeGame类未找到，请确保游戏脚本已加载', 'error');
+            }
+        }
+        
+        function checkSpeedZones() {
+            if (!game) {
+                log('游戏实例不存在', 'error');
+                return;
+            }
+            
+            const speedZones = game.speedZones;
+            const snakeHead = game.snake[0];
+            
+            log(`减速带数量: ${speedZones.length}`, 'info');
+            log(`蛇头位置: (${snakeHead.x}, ${snakeHead.y})`, 'info');
+            log(`减速效果状态: ${game.statusEffects.slow > 0 ? '激活' : '未激活'}`, 'info');
+            
+            if (speedZones.length > 0) {
+                speedZones.forEach((zone, index) => {
+                    const distance = Math.sqrt((snakeHead.x - zone.x) ** 2 + (snakeHead.y - zone.y) ** 2);
+                    log(`减速带${index+1}: 位置(${zone.x}, ${zone.y}) 距离:${Math.floor(distance)}px 状态:${zone.active ? '激活' : '未激活'}`, 'info');
+                });
+            } else {
+                log('未找到减速带，尝试生成...', 'warning');
+                game.spawnSpeedZone();
+            }
+        }
+        
+        function createSpeedZone() {
+            if (!game || !testRunning) {
+                log('游戏未运行或测试未开始', 'error');
+                return;
+            }
+            
+            log('手动生成减速带...', 'info');
+            game.spawnSpeedZone();
+            checkSpeedZones();
+        }
+        
+        // 监听键盘事件
+        document.addEventListener('keydown', (e) => {
+            if (!game || !testRunning) return;
+            
+            const key = e.key.toLowerCase();
+            let direction = null;
+            
+            switch(key) {
+                case 'w':
+                case 'arrowup':
+                    direction = { x: 0, y: -1 };
+                    break;
+                case 's':
+                case 'arrowdown':
+                    direction = { x: 0, y: 1 };
+                    break;
+                case 'a':
+                case 'arrowleft':
+                    direction = { x: -1, y: 0 };
+                    break;
+                case 'd':
+                case 'arrowright':
+                    direction = { x: 1, y: 0 };
+                    break;
+            }
+            
+            if (direction) {
+                game.direction = direction;
+                log(`方向改变: (${direction.x}, ${direction.y})`, 'info');
+            }
+        });
+        
+        // 重写console.log来捕获游戏日志
+        const originalLog = console.log;
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            if (args[0] && typeof args[0] === 'string') {
+                if (args[0].includes('减速带') || args[0].includes('speedZone') || args[0].includes('减速') || args[0].includes('速度')) {
+                    log(args.join(' '), 'info');
+                }
+            }
+        };
+        
+        log('减速带测试页面已加载', 'success');
+    </script>
+    
+    <!-- 添加必要的HTML结构 -->
+    <canvas id="gameCanvas" width="1920" height="1080" style="display: none;"></canvas>
+    <div id="gameContainer" style="display: none;"></div>
+    
+    <!-- 加载游戏脚本 -->
+    <script src="js/map.js"></script>
+    <script src="js/skin.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/dailyTasks.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
+

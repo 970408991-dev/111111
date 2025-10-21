@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美食地图测试</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f0f0f0;
+            font-family: Arial, sans-serif;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .test-button:hover {
+            background: #45a049;
+        }
+        .log-container {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🍽️ 美食地图启动测试</h1>
+        
+        <div class="status" id="status">准备测试...</div>
+        
+        <div>
+            <button class="test-button" onclick="testGourmetMap()">测试美食地图启动</button>
+            <button class="test-button" onclick="clearLog()">清空日志</button>
+            <button class="test-button" onclick="testAllMaps()">测试所有地图</button>
+        </div>
+        
+        <div class="log-container" id="log"></div>
+    </div>
+
+    <script>
+        let game = null;
+        
+        function log(message) {
+            const logContainer = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logContainer.innerHTML += `[${timestamp}] ${message}<br>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+            console.log(message);
+        }
+        
+        function setStatus(message, type = 'success') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+        
+        async function testGourmetMap() {
+            try {
+                setStatus('正在测试美食地图...', 'success');
+                log('🍽️ 开始测试美食地图启动');
+                
+                // 模拟游戏初始化
+                if (typeof SnakeGame !== 'undefined') {
+                    game = new SnakeGame();
+                    game.currentMap = 'gourmet';
+                    log('✅ 游戏实例创建成功');
+                    
+                    // 测试美食地图配置
+                    const mapConfig = game.mapConfigs.gourmet;
+                    if (mapConfig) {
+                        log('✅ 美食地图配置存在');
+                        log(`地图名称: ${mapConfig.name}`);
+                        log(`背景颜色: ${mapConfig.bgColor}`);
+                        log(`食物类型: ${mapConfig.foodTypes.join(', ')}`);
+                        log(`负面物品: ${mapConfig.negativeTypes.join(', ')}`);
+                    } else {
+                        throw new Error('美食地图配置不存在');
+                    }
+                    
+                    // 测试食物配置
+                    for (const foodType of mapConfig.foodTypes) {
+                        if (game.foodConfigs[foodType]) {
+                            log(`✅ 食物配置存在: ${foodType}`);
+                        } else {
+                            log(`❌ 食物配置缺失: ${foodType}`);
+                        }
+                    }
+                    
+                    // 测试负面物品配置
+                    for (const negativeType of mapConfig.negativeTypes) {
+                        if (game.negativeConfigs[negativeType]) {
+                            log(`✅ 负面物品配置存在: ${negativeType}`);
+                        } else {
+                            log(`❌ 负面物品配置缺失: ${negativeType}`);
+                        }
+                    }
+                    
+                    // 测试启动游戏
+                    log('🚀 尝试启动美食地图...');
+                    game.startGame();
+                    log('✅ 美食地图启动成功');
+                    
+                    setStatus('美食地图测试通过！', 'success');
+                    
+                } else {
+                    throw new Error('SnakeGame类未定义');
+                }
+                
+            } catch (error) {
+                log(`❌ 测试失败: ${error.message}`);
+                setStatus(`测试失败: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testAllMaps() {
+            const maps = ['fruit', 'main', 'gourmet'];
+            const mapNames = ['水果地图', '主食地图', '美食地图'];
+            
+            for (let i = 0; i < maps.length; i++) {
+                try {
+                    log(`🗺️ 测试${mapNames[i]}...`);
+                    
+                    if (typeof SnakeGame !== 'undefined') {
+                        const testGame = new SnakeGame();
+                        testGame.currentMap = maps[i];
+                        
+                        const mapConfig = testGame.mapConfigs[maps[i]];
+                        if (mapConfig) {
+                            log(`✅ ${mapNames[i]}配置正常`);
+                        } else {
+                            log(`❌ ${mapNames[i]}配置缺失`);
+                        }
+                    }
+                } catch (error) {
+                    log(`❌ ${mapNames[i]}测试失败: ${error.message}`);
+                }
+            }
+            
+            setStatus('所有地图测试完成', 'success');
+        }
+        
+        // 页面加载完成后自动测试
+        window.addEventListener('load', () => {
+            log('页面加载完成，准备测试...');
+        });
+    </script>
+    
+    <!-- 引入游戏脚本 -->
+    <script src="js/game.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/skin.js"></script>
+</body>
+</html>
+

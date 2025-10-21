@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇V3.3测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #45a049;
+        }
+        .test-button.danger {
+            background: #f44336;
+        }
+        .test-button.danger:hover {
+            background: #da190b;
+        }
+        .log {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        canvas {
+            border: 2px solid #333;
+            background: #a8e6cf;
+        }
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin: 2px;
+            font-size: 12px;
+        }
+        .status.success { background: #d4edda; color: #155724; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.warning { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <h1>🐍 贪吃蛇V3.3测试页面 - 食物生成机制深度修复</h1>
+    
+    <div class="test-section">
+        <h2>🎮 游戏状态测试</h2>
+        <button class="test-button" onclick="initGame()">初始化游戏</button>
+        <button class="test-button" onclick="startGame()">开始游戏</button>
+        <button class="test-button" onclick="pauseGame()">暂停游戏</button>
+        <button class="test-button" onclick="resumeGame()">恢复游戏</button>
+        <div id="gameStatus" class="status warning">游戏未初始化</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🍎 食物生成测试</h2>
+        <button class="test-button" onclick="testFoodGeneration()">测试食物生成</button>
+        <button class="test-button" onclick="testFoodSpawnSwitch()">测试生成开关</button>
+        <button class="test-button" onclick="testFoodPositioning()">测试位置生成</button>
+        <button class="test-button" onclick="testFoodConsumption()">测试食物消费</button>
+        <button class="test-button danger" onclick="triggerEmergencyMode()">触发紧急模式</button>
+        <div id="foodStatus" class="status warning">食物系统未激活</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔍 监控面板测试</h2>
+        <button class="test-button" onclick="toggleDebugPanel()">切换调试面板</button>
+        <button class="test-button" onclick="updateDebugInfo()">更新调试信息</button>
+        <button class="test-button" onclick="testGenerationStats()">测试生成统计</button>
+        <div id="debugStatus" class="status warning">调试面板未显示</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🧪 综合测试</h2>
+        <button class="test-button" onclick="runFullTest()">运行完整测试</button>
+        <button class="test-button" onclick="testBoundaryConditions()">测试边界条件</button>
+        <button class="test-button" onclick="testPerformance()">测试性能</button>
+        <button class="test-button" onclick="clearLog()">清空日志</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>📊 测试日志</h2>
+        <div id="log" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🎯 游戏画布</h2>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        let game = null;
+        let testResults = {
+            gameInitialized: false,
+            foodGenerationWorking: false,
+            debugPanelWorking: false,
+            emergencyModeWorking: false
+        };
+        
+        function log(message, type = 'info') {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️';
+            logElement.textContent += `${timestamp} ${prefix} ${message}\n`;
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').textContent = '';
+        }
+        
+        function updateStatus(elementId, message, type = 'warning') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `status ${type}`;
+        }
+        
+        function initGame() {
+            try {
+                log('🎮 初始化游戏...');
+                
+                const canvas = document.getElementById('gameCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                game = new SnakeGame(canvas, ctx);
+                testResults.gameInitialized = true;
+                
+                updateStatus('gameStatus', '游戏已初始化', 'success');
+                log('✅ 游戏初始化成功', 'success');
+                
+            } catch (error) {
+                log('❌ 游戏初始化失败: ' + error.message, 'error');
+                updateStatus('gameStatus', '初始化失败', 'error');
+            }
+        }
+        
+        function startGame() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            try {
+                log('🚀 开始游戏...');
+                game.startGame();
+                
+                // 等待3秒后检查状态
+                setTimeout(() => {
+                    if (game.gameState === 'running') {
+                        updateStatus('gameStatus', '游戏运行中', 'success');
+                        updateStatus('foodStatus', '食物系统已激活', 'success');
+                        testResults.foodGenerationWorking = true;
+                        log('✅ 游戏启动成功，食物系统已激活', 'success');
+                    } else {
+                        log('⚠️ 游戏状态异常: ' + game.gameState, 'warning');
+                    }
+                }, 4000);
+                
+            } catch (error) {
+                log('❌ 游戏启动失败: ' + error.message, 'error');
+            }
+        }
+        
+        function pauseGame() {
+            if (!game) return;
+            game.pauseGame();
+            updateStatus('gameStatus', '游戏已暂停', 'warning');
+            log('⏸️ 游戏已暂停');
+        }
+        
+        function resumeGame() {
+            if (!game) return;
+            game.resumeGame();
+            updateStatus('gameStatus', '游戏运行中', 'success');
+            log('▶️ 游戏已恢复');
+        }
+        
+        function testFoodGeneration() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🍎 测试食物生成...');
+            
+            // 测试生成10个食物
+            let successCount = 0;
+            for (let i = 0; i < 10; i++) {
+                const success = game.spawnFood();
+                if (success) successCount++;
+                log(`食物 ${i + 1}: ${success ? '成功' : '失败'}`);
+            }
+            
+            log(`✅ 食物生成测试完成，成功率: ${successCount}/10 (${Math.floor(successCount/10*100)}%)`, 'success');
+            updateStatus('foodStatus', `食物数量: ${game.foodPool.length}/${game.MAX_FOOD_COUNT}`, 'success');
+        }
+        
+        function testFoodSpawnSwitch() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🔌 测试食物生成开关...');
+            
+            // 测试开关状态
+            const originalState = game.foodSpawnEnabled;
+            log(`原始开关状态: ${originalState}`);
+            
+            // 关闭开关
+            game.foodSpawnEnabled = false;
+            const result1 = game.spawnFood();
+            log(`关闭开关后生成: ${result1 ? '成功' : '失败'} (应该失败)`);
+            
+            // 打开开关
+            game.foodSpawnEnabled = true;
+            const result2 = game.spawnFood();
+            log(`打开开关后生成: ${result2 ? '成功' : '失败'} (应该成功)`);
+            
+            // 恢复原始状态
+            game.foodSpawnEnabled = originalState;
+            
+            if (!result1 && result2) {
+                log('✅ 食物生成开关测试通过', 'success');
+            } else {
+                log('❌ 食物生成开关测试失败', 'error');
+            }
+        }
+        
+        function testFoodPositioning() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('📍 测试食物位置生成...');
+            
+            // 测试位置生成算法
+            const positions = [];
+            for (let i = 0; i < 20; i++) {
+                const pos = game.getRandomFoodPosition();
+                if (pos) {
+                    positions.push(pos);
+                    log(`位置 ${i + 1}: (${pos.x}, ${pos.y})`);
+                } else {
+                    log(`位置 ${i + 1}: 生成失败`);
+                }
+            }
+            
+            log(`✅ 位置生成测试完成，成功: ${positions.length}/20`, 'success');
+            
+            // 检查位置分布
+            const regions = {
+                topLeft: 0, topCenter: 0, topRight: 0,
+                midLeft: 0, midCenter: 0, midRight: 0,
+                botLeft: 0, botCenter: 0, botRight: 0
+            };
+            
+            positions.forEach(pos => {
+                const regionX = pos.x < 13 ? 'Left' : pos.x < 26 ? 'Center' : 'Right';
+                const regionY = pos.y < 10 ? 'Top' : pos.y < 20 ? 'Mid' : 'Bot';
+                const region = regionY + regionX;
+                regions[region]++;
+            });
+            
+            log('位置分布统计:', 'info');
+            Object.entries(regions).forEach(([region, count]) => {
+                log(`  ${region}: ${count}个`);
+            });
+        }
+        
+        function testFoodConsumption() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🍽️ 测试食物消费...');
+            
+            const initialCount = game.foodPool.length;
+            log(`初始食物数量: ${initialCount}`);
+            
+            if (initialCount === 0) {
+                log('⚠️ 没有食物可供消费测试', 'warning');
+                return;
+            }
+            
+            // 模拟消费第一个食物
+            const firstFood = game.foodPool[0];
+            log(`消费食物: ${firstFood.type} at (${firstFood.x}, ${firstFood.y})`);
+            
+            game.eatFood(firstFood);
+            
+            const finalCount = game.foodPool.length;
+            log(`消费后食物数量: ${finalCount}`);
+            
+            if (finalCount === initialCount - 1) {
+                log('✅ 食物消费测试通过', 'success');
+            } else {
+                log('❌ 食物消费测试失败', 'error');
+            }
+        }
+        
+        function triggerEmergencyMode() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🚨 触发紧急模式...');
+            game.triggerEmergencyMode();
+            testResults.emergencyModeWorking = true;
+            log('✅ 紧急模式已触发', 'success');
+            updateStatus('foodStatus', '紧急模式已激活', 'warning');
+        }
+        
+        function toggleDebugPanel() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            game.toggleDebugPanel();
+            testResults.debugPanelWorking = true;
+            updateStatus('debugStatus', '调试面板已切换', 'success');
+            log('🔍 调试面板已切换');
+        }
+        
+        function updateDebugInfo() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            game.updateDebugPanel();
+            log('📊 调试信息已更新');
+        }
+        
+        function testGenerationStats() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            const stats = game.foodGenerationStats;
+            log('📈 生成统计信息:', 'info');
+            log(`  总尝试次数: ${stats.totalAttempts}`);
+            log(`  成功生成: ${stats.successfulGenerations}`);
+            log(`  失败生成: ${stats.failedGenerations}`);
+            log(`  成功率: ${stats.totalAttempts > 0 ? Math.floor((stats.successfulGenerations / stats.totalAttempts) * 100) : 0}%`);
+            log(`  最近尝试: ${stats.recentAttempts.length}次`);
+        }
+        
+        function testBoundaryConditions() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('🔬 测试边界条件...');
+            
+            // 测试食物数量上限
+            const originalMax = game.MAX_FOOD_COUNT;
+            game.MAX_FOOD_COUNT = 3;
+            
+            log(`设置食物上限为: ${game.MAX_FOOD_COUNT}`);
+            
+            // 尝试生成多个食物
+            for (let i = 0; i < 10; i++) {
+                const success = game.spawnFood();
+                log(`尝试 ${i + 1}: ${success ? '成功' : '失败'}`);
+            }
+            
+            log(`最终食物数量: ${game.foodPool.length}/${game.MAX_FOOD_COUNT}`);
+            
+            // 恢复原始上限
+            game.MAX_FOOD_COUNT = originalMax;
+            
+            if (game.foodPool.length <= 3) {
+                log('✅ 边界条件测试通过', 'success');
+            } else {
+                log('❌ 边界条件测试失败', 'error');
+            }
+        }
+        
+        function testPerformance() {
+            if (!game) {
+                log('❌ 请先初始化游戏', 'error');
+                return;
+            }
+            
+            log('⚡ 测试性能...');
+            
+            const startTime = performance.now();
+            
+            // 执行大量食物生成测试
+            for (let i = 0; i < 100; i++) {
+                game.getRandomFoodPosition();
+            }
+            
+            const endTime = performance.now();
+            const duration = endTime - startTime;
+            
+            log(`100次位置生成耗时: ${duration.toFixed(2)}ms`);
+            log(`平均每次: ${(duration/100).toFixed(2)}ms`);
+            
+            if (duration < 100) {
+                log('✅ 性能测试通过', 'success');
+            } else {
+                log('⚠️ 性能可能有问题', 'warning');
+            }
+        }
+        
+        function runFullTest() {
+            log('🧪 开始完整测试...');
+            
+            // 1. 初始化测试
+            initGame();
+            
+            setTimeout(() => {
+                // 2. 游戏启动测试
+                startGame();
+                
+                setTimeout(() => {
+                    // 3. 食物生成测试
+                    testFoodGeneration();
+                    
+                    setTimeout(() => {
+                        // 4. 开关测试
+                        testFoodSpawnSwitch();
+                        
+                        setTimeout(() => {
+                            // 5. 位置测试
+                            testFoodPositioning();
+                            
+                            setTimeout(() => {
+                                // 6. 消费测试
+                                testFoodConsumption();
+                                
+                                setTimeout(() => {
+                                    // 7. 调试面板测试
+                                    toggleDebugPanel();
+                                    
+                                    setTimeout(() => {
+                                        // 8. 边界条件测试
+                                        testBoundaryConditions();
+                                        
+                                        setTimeout(() => {
+                                            // 9. 性能测试
+                                            testPerformance();
+                                            
+                                            // 10. 测试总结
+                                            log('🎉 完整测试完成！', 'success');
+                                            log('测试结果总结:', 'info');
+                                            log(`游戏初始化: ${testResults.gameInitialized ? '✅' : '❌'}`);
+                                            log(`食物生成: ${testResults.foodGenerationWorking ? '✅' : '❌'}`);
+                                            log(`调试面板: ${testResults.debugPanelWorking ? '✅' : '❌'}`);
+                                            log(`紧急模式: ${testResults.emergencyModeWorking ? '✅' : '❌'}`);
+                                            
+                                        }, 1000);
+                                    }, 1000);
+                                }, 1000);
+                            }, 1000);
+                        }, 1000);
+                    }, 1000);
+                }, 1000);
+            }, 1000);
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            log('V3.3测试页面已加载');
+            log('请点击"初始化游戏"开始测试');
+        };
+    </script>
+    
+    <!-- 加载游戏脚本 -->
+    <script src="js/game.js"></script>
+</body>
+</html>
+

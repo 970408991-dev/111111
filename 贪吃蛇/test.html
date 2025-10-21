@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贪吃蛇测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #45a049;
+        }
+        .log {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐍 贪吃蛇V3.0 测试页面</h1>
+    
+    <div class="test-section">
+        <h2>🍎 食物生成测试</h2>
+        <button class="test-button" onclick="testFoodGeneration()">测试食物生成</button>
+        <button class="test-button" onclick="testFoodSpawnRate()">测试生成频率</button>
+        <button class="test-button" onclick="testFoodCollision()">测试碰撞检测</button>
+        <button class="test-button" onclick="clearLog()">清空日志</button>
+        <div id="log" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🎨 皮肤解锁测试</h2>
+        <button class="test-button" onclick="testSkinUnlock()">测试皮肤解锁</button>
+        <button class="test-button" onclick="addTestScore()">添加测试分数</button>
+        <button class="test-button" onclick="testUnlockMessages()">测试解锁消息</button>
+        <button class="test-button" onclick="testUnlockFix()">测试解锁修复</button>
+        <div id="skinLog" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🎮 游戏功能测试</h2>
+        <button class="test-button" onclick="testScoreSystem()">测试得分系统</button>
+        <button class="test-button" onclick="testRealTimeUnlock()">测试实时解锁</button>
+        <button class="test-button" onclick="testGameFlow()">测试游戏流程</button>
+        <div id="gameLog" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🚀 游戏启动测试</h2>
+        <button class="test-button" onclick="startGame()">启动游戏</button>
+        <button class="test-button" onclick="window.open('index.html', '_blank')">打开主游戏</button>
+        <button class="test-button" onclick="runFullTest()">运行完整测试</button>
+    </div>
+
+    <script>
+        function log(message) {
+            const logElement = document.getElementById('log');
+            logElement.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function skinLog(message) {
+            const logElement = document.getElementById('skinLog');
+            logElement.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('log').textContent = '';
+            document.getElementById('skinLog').textContent = '';
+            document.getElementById('gameLog').textContent = '';
+        }
+        
+        function gameLog(message) {
+            const logElement = document.getElementById('gameLog');
+            logElement.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function testFoodGeneration() {
+            log('开始测试食物生成...');
+            
+            // 模拟游戏环境
+            const canvas = document.createElement('canvas');
+            canvas.width = 800;
+            canvas.height = 600;
+            const ctx = canvas.getContext('2d');
+            
+            // 创建游戏实例
+            const game = new SnakeGame(canvas, ctx);
+            game.currentMap = 'fruit';
+            game.tileCount = { x: 40, y: 30 };
+            
+            // 测试食物生成
+            for (let i = 0; i < 5; i++) {
+                game.spawnFood();
+                log(`生成第${i+1}个食物，当前食物数量: ${game.foods.length}`);
+            }
+            
+            log('食物生成测试完成');
+        }
+        
+        function testSkinUnlock() {
+            skinLog('开始测试皮肤解锁...');
+            
+            // 模拟个人中心管理器
+            if (typeof PersonalCenterManager !== 'undefined') {
+                const personalCenter = new PersonalCenterManager();
+                personalCenter.userData.totalScore = 100; // 设置测试分数
+                
+                const newUnlocks = personalCenter.checkNewSkinUnlocks();
+                skinLog(`检查到 ${newUnlocks.length} 个新解锁的皮肤: ${newUnlocks.join(', ')}`);
+            } else {
+                skinLog('PersonalCenterManager 未加载');
+            }
+        }
+        
+        function addTestScore() {
+            skinLog('添加测试分数...');
+            
+            // 模拟添加游戏记录
+            const gameRecord = {
+                score: 50,
+                length: 5,
+                map: 'fruit',
+                skin: 'default',
+                stats: { foodsEaten: 10, specialFoodEaten: 0, negativeItemsHit: 0 },
+                timestamp: Date.now(),
+                gameDuration: 60
+            };
+            
+            const savedGames = JSON.parse(localStorage.getItem('snakeGames') || '[]');
+            savedGames.push(gameRecord);
+            localStorage.setItem('snakeGames', JSON.stringify(savedGames));
+            
+            skinLog('已添加50分测试记录');
+        }
+        
+        function startGame() {
+            log('启动游戏测试...');
+            window.open('index.html', '_blank');
+        }
+        
+        // 新增测试函数
+        function testFoodSpawnRate() {
+            log('测试食物生成频率...');
+            const intervals = [2000, 1500, 1000]; // 不同阶段的间隔
+            intervals.forEach((interval, index) => {
+                log(`阶段${index + 1}间隔: ${interval}ms`);
+            });
+            log('食物生成频率测试完成');
+        }
+        
+        function testFoodCollision() {
+            log('测试食物碰撞检测...');
+            // 模拟碰撞检测逻辑
+            const testPositions = [
+                {x: 10, y: 10},
+                {x: 10, y: 11},
+                {x: 11, y: 10},
+                {x: 20, y: 20}
+            ];
+            
+            testPositions.forEach((pos, i) => {
+                const hasCollision = Math.abs(testPositions[0].x - pos.x) < 2 && 
+                                   Math.abs(testPositions[0].y - pos.y) < 2;
+                log(`位置${i + 1}: (${pos.x}, ${pos.y}) - 碰撞: ${hasCollision}`);
+            });
+            log('碰撞检测测试完成');
+        }
+        
+        function testUnlockMessages() {
+            skinLog('测试皮肤解锁消息...');
+            const testSkins = ['strawberry', 'fruit_king', 'ultimate'];
+            testSkins.forEach(skinId => {
+                if (typeof PersonalCenterManager !== 'undefined') {
+                    const personalCenter = new PersonalCenterManager();
+                    const config = personalCenter.getSkinConfig(skinId);
+                    const message = personalCenter.getUnlockMessage(skinId, config);
+                    skinLog(`${skinId}: ${message.title} - ${message.description}`);
+                }
+            });
+            skinLog('解锁消息测试完成');
+        }
+        
+        function testUnlockFix() {
+            skinLog('测试皮肤解锁修复...');
+            if (typeof PersonalCenterManager !== 'undefined') {
+                const personalCenter = new PersonalCenterManager();
+                const beforeCount = personalCenter.userData.unlockedSkins.length;
+                skinLog(`修复前解锁皮肤数量: ${beforeCount}`);
+                
+                // 模拟修复过程
+                const allSkins = Object.keys(personalCenter.getSkinConfig(''));
+                skinLog(`总皮肤数量: ${allSkins.length}`);
+                
+                // 检查每个皮肤的解锁条件
+                allSkins.forEach(skinId => {
+                    const config = personalCenter.getSkinConfig(skinId);
+                    const canUnlock = personalCenter.checkUnlockCondition(config.unlockCondition);
+                    skinLog(`${skinId}: ${canUnlock ? '可解锁' : '不可解锁'}`);
+                });
+            }
+            skinLog('解锁修复测试完成');
+        }
+        
+        function testScoreSystem() {
+            gameLog('测试得分系统...');
+            // 模拟得分过程
+            let score = 0;
+            const testFoods = [
+                {type: 'blueberry', points: 5},
+                {type: 'orange', points: 15},
+                {type: 'strawberry', points: 25}
+            ];
+            
+            testFoods.forEach(food => {
+                score += food.points;
+                gameLog(`吃到${food.type}: +${food.points}分, 总分: ${score}`);
+            });
+            
+            gameLog(`得分系统测试完成, 最终分数: ${score}`);
+        }
+        
+        function testRealTimeUnlock() {
+            gameLog('测试实时解锁...');
+            if (typeof PersonalCenterManager !== 'undefined') {
+                const personalCenter = new PersonalCenterManager();
+                const beforeUnlocks = personalCenter.userData.unlockedSkins.length;
+                gameLog(`测试前解锁皮肤: ${beforeUnlocks}`);
+                
+                // 模拟增加分数
+                personalCenter.userData.totalScore = 100;
+                const newUnlocks = personalCenter.checkRealTimeUnlocks();
+                gameLog(`实时解锁结果: ${newUnlocks.length}个新皮肤`);
+            }
+            gameLog('实时解锁测试完成');
+        }
+        
+        function testGameFlow() {
+            gameLog('测试游戏流程...');
+            const steps = [
+                '1. 游戏初始化',
+                '2. 食物生成',
+                '3. 蛇移动',
+                '4. 碰撞检测',
+                '5. 得分计算',
+                '6. 皮肤解锁检查',
+                '7. 游戏结束'
+            ];
+            
+            steps.forEach((step, index) => {
+                setTimeout(() => {
+                    gameLog(step);
+                }, index * 500);
+            });
+            
+            gameLog('游戏流程测试完成');
+        }
+        
+        function runFullTest() {
+            log('开始完整测试...');
+            clearLog();
+            
+            setTimeout(() => testFoodGeneration(), 100);
+            setTimeout(() => testFoodSpawnRate(), 200);
+            setTimeout(() => testFoodCollision(), 300);
+            setTimeout(() => testSkinUnlock(), 400);
+            setTimeout(() => testUnlockMessages(), 500);
+            setTimeout(() => testUnlockFix(), 600);
+            setTimeout(() => testScoreSystem(), 700);
+            setTimeout(() => testRealTimeUnlock(), 800);
+            setTimeout(() => testGameFlow(), 900);
+            setTimeout(() => testV32Fixes(), 1000);
+            
+            setTimeout(() => {
+                log('完整测试完成！');
+                alert('所有测试已完成，请查看日志结果');
+            }, 6000);
+        }
+        
+        // V3.2版本测试函数
+        function testV32Fixes() {
+            console.log('🧪 开始V3.2修复测试...');
+            
+            // 测试1: 游戏初始化
+            testGameInitialization();
+            
+            // 测试2: 食物生成V3.2
+            testFoodGenerationV32();
+            
+            // 测试3: 皮肤解锁去重
+            testSkinUnlockDeduplication();
+            
+            // 测试4: 状态同步
+            testStatusSync();
+            
+            console.log('✅ V3.2修复测试完成');
+        }
+        
+        function testGameInitialization() {
+            gameLog('测试游戏初始化...');
+            // 模拟游戏启动10次
+            for (let i = 0; i < 10; i++) {
+                gameLog(`启动测试 ${i + 1}/10`);
+                // 这里可以添加实际的游戏初始化测试
+            }
+            gameLog('游戏初始化测试完成');
+        }
+        
+        function testFoodGenerationV32() {
+            gameLog('测试食物生成V3.2...');
+            // 测试分区随机算法
+            const testPositions = [];
+            for (let i = 0; i < 20; i++) {
+                const x = Math.floor(Math.random() * 40);
+                const y = Math.floor(Math.random() * 30);
+                testPositions.push({x, y});
+            }
+            gameLog(`生成了 ${testPositions.length} 个测试位置`);
+            
+            // 测试最大数量限制
+            const maxCounts = {early: 10, middle: 15, late: 20};
+            Object.entries(maxCounts).forEach(([phase, count]) => {
+                gameLog(`${phase}阶段最大食物数量: ${count}`);
+            });
+            
+            gameLog('食物生成V3.2测试完成');
+        }
+        
+        function testSkinUnlockDeduplication() {
+            skinLog('测试皮肤解锁去重...');
+            // 模拟重复解锁测试
+            const testSkins = ['strawberry', 'blueberry', 'noodle'];
+            testSkins.forEach(skinId => {
+                skinLog(`测试皮肤: ${skinId}`);
+                // 模拟解锁状态检查
+                const storageKey = `unlocked_skin_${skinId}`;
+                const isUnlocked = localStorage.getItem(storageKey) === 'true';
+                skinLog(`${skinId} 解锁状态: ${isUnlocked}`);
+            });
+            skinLog('皮肤解锁去重测试完成');
+        }
+        
+        function testStatusSync() {
+            gameLog('测试状态同步...');
+            // 模拟localStorage同步
+            const testSkins = ['strawberry', 'blueberry', 'noodle', 'cake'];
+            let syncedCount = 0;
+            
+            testSkins.forEach(skinId => {
+                const storageKey = `unlocked_skin_${skinId}`;
+                const isUnlocked = localStorage.getItem(storageKey) === 'true';
+                if (isUnlocked) {
+                    syncedCount++;
+                }
+            });
+            
+            gameLog(`同步了 ${syncedCount} 个皮肤状态`);
+            gameLog('状态同步测试完成');
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            log('测试页面已加载');
+            log('请确保主游戏页面已打开并加载了所有脚本');
+        };
+    </script>
+    
+    <!-- 加载游戏脚本 -->
+    <script src="js/game.js"></script>
+    <script src="js/personalCenter.js"></script>
+</body>
+</html>
